@@ -1,7 +1,7 @@
 package ru.yandex.practicum.http.exception;
 
-public class WrongMethodException extends RuntimeException {
-    public WrongMethodException(String method) {
-        super(String.format("Wrong method: %s", method));
+public class WrongMethodException extends HttpException {
+    public WrongMethodException() {
+        super(403, ErrorCode.invalid_method);
     }
 }

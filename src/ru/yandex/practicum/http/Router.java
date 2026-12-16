@@ -49,7 +49,7 @@ public class Router implements HttpHandler {
             var route = routesByPath.stream()
                     .filter(r -> r.method().equals(method))
                     .findFirst()
-                    .orElseThrow(() -> new WrongMethodException(method));
+                    .orElseThrow(WrongMethodException::new);
 
             route.handler().handle(httpExchange);
         } catch (NotFoundRouteException | WrongMethodException e) {

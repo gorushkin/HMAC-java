@@ -4,7 +4,9 @@ import com.google.gson.Gson;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
-import ru.yandex.practicum.http.exception.WrongContentTypeException;
+import ru.yandex.practicum.http.exception.InvalidBodyLengthException;
+import ru.yandex.practicum.http.exception.InvalidContentTypeException;
+import ru.yandex.practicum.http.exception.InvalidJSONException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,16 +14,30 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 abstract class BaseHttpHandler implements HttpHandler {
+   final int maxMsgSizeBytes;
+
+    public BaseHttpHandler(int maxMsgSizeBytes) {
+        this.maxMsgSizeBytes = maxMsgSizeBytes;
+    }
+
+    void validatePayloadSize(String  msg) {
+        int sizeBytes = msg.getBytes(StandardCharsets.UTF_8).length;
+
+        if (sizeBytes > maxMsgSizeBytes) {
+            throw new InvalidBodyLengthException();
+        }
+    }
+
     void validateContentType(HttpExchange httpExchange) {
 
         if (httpExchange.getRequestHeaders() == null || httpExchange.getRequestHeaders().isEmpty()) {
-            throw new WrongContentTypeException();
+            throw new InvalidContentTypeException();
         }
 
         String contentType = httpExchange.getRequestHeaders().getFirst("Content-Type");
 
         if (!contentType.equals("application/json")) {
-            throw new WrongContentTypeException(contentType);
+            throw new InvalidContentTypeException();
         }
     }
 
@@ -41,11 +57,17 @@ abstract class BaseHttpHandler implements HttpHandler {
         }
     }
 
-    protected <T> T parseRequestBody(HttpExchange httpExchange, Class<T> clazz) throws IOException {
-        InputStream inputStream = httpExchange.getRequestBody();
-        String messageSerialized = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+    protected <T> T parseRequestBody(HttpExchange httpExchange, Class<T> clazz) {
+        try {
+            InputStream inputStream = httpExchange.getRequestBody();
+            String messageSerialized = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
 
-        Gson gson = new Gson();
-        return gson.fromJson(messageSerialized, clazz);
+            Gson gson = new Gson();
+            return gson.fromJson(messageSerialized, clazz);
+        } catch (RuntimeException e) {
+            throw new InvalidJSONException();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
