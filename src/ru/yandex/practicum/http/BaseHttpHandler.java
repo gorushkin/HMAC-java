@@ -4,9 +4,8 @@ import com.google.gson.Gson;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
-import ru.yandex.practicum.http.exception.InvalidBodyLengthException;
 import ru.yandex.practicum.http.exception.InvalidContentTypeException;
-import ru.yandex.practicum.http.exception.InvalidJSONException;
+import ru.yandex.practicum.http.exception.InvalidPayloadException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,20 +13,6 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 abstract class BaseHttpHandler implements HttpHandler {
-   final int maxMsgSizeBytes;
-
-    public BaseHttpHandler(int maxMsgSizeBytes) {
-        this.maxMsgSizeBytes = maxMsgSizeBytes;
-    }
-
-    void validatePayloadSize(String  msg) {
-        int sizeBytes = msg.getBytes(StandardCharsets.UTF_8).length;
-
-        if (sizeBytes > maxMsgSizeBytes) {
-            throw new InvalidBodyLengthException();
-        }
-    }
-
     void validateContentType(HttpExchange httpExchange) {
 
         if (httpExchange.getRequestHeaders() == null || httpExchange.getRequestHeaders().isEmpty()) {
@@ -63,9 +48,15 @@ abstract class BaseHttpHandler implements HttpHandler {
             String messageSerialized = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
 
             Gson gson = new Gson();
-            return gson.fromJson(messageSerialized, clazz);
+            T result = gson.fromJson(messageSerialized, clazz);
+
+            if (result == null) {
+                throw new InvalidPayloadException();
+            }
+
+            return result;
         } catch (RuntimeException e) {
-            throw new InvalidJSONException();
+            throw new InvalidPayloadException();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

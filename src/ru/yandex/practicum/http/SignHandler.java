@@ -1,39 +1,35 @@
 package ru.yandex.practicum.http;
 
 import com.sun.net.httpserver.HttpExchange;
-import ru.yandex.practicum.http.exception.ErrorCode;
-import ru.yandex.practicum.http.exception.InvalidObjectException;
+import ru.yandex.practicum.codec.HmacService;
 import ru.yandex.practicum.model.SignRequest;
 import ru.yandex.practicum.model.SignResponse;
-import ru.yandex.practicum.service.HmacServiceInterface;
+import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.IOException;
 
 class SignHandler extends BaseHttpHandler {
-    HmacServiceInterface hmac;
+    final HmacService hmac;
+    final PayloadValidator validator;
 
-    SignHandler(int maxMsgSizeBytes, HmacServiceInterface hmac) {
-        super(maxMsgSizeBytes);
+    SignHandler(HmacService hmac, PayloadValidator validator) {
+        super();
         this.hmac = hmac;
+        this.validator = validator;
     }
 
-    private void validatePayload(SignRequest request) {
-        if (request == null || request.msg() == null || request.msg().isEmpty()) {
-            throw new InvalidObjectException(ErrorCode.invalid_msg);
-        }
-    }
 
     @Override
     public void handle(HttpExchange httpExchange) throws IOException {
         validateContentType(httpExchange);
 
         SignRequest signRequest = parseRequestBody(httpExchange, SignRequest.class);
-        validatePayload(signRequest);
-        validatePayloadSize(signRequest.msg());
+
+        validator.validate(signRequest);
 
         SignResponse response = getResponse(signRequest);
-
         sendResponseWithBody(response, httpExchange, 200);
+
     }
 
     private SignResponse getResponse(SignRequest message) {

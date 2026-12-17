@@ -1,18 +1,38 @@
 package ru.yandex.practicum.http;
 
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
+import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.model.VerifyRequest;
+import ru.yandex.practicum.model.VerifyResponse;
+import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.IOException;
-import java.io.OutputStream;
 
-class VerifyHandler implements HttpHandler {
+class VerifyHandler extends BaseHttpHandler {
+    final PayloadValidator validator;
+    HmacService hmac;
+
+    VerifyHandler(HmacService hmac, PayloadValidator validator) {
+        super();
+        this.hmac = hmac;
+        this.validator = validator;
+    }
+
     @Override
     public void handle(HttpExchange httpExchange) throws IOException {
-        httpExchange.sendResponseHeaders(200, 0);
+        validateContentType(httpExchange);
 
-        try (OutputStream os = httpExchange.getResponseBody()) {
-            os.write(httpExchange.getRequestURI().getPath().getBytes());
-        }
+        VerifyRequest verifyRequest = parseRequestBody(httpExchange, VerifyRequest.class);
+        validator.validate(verifyRequest);
+
+
+        VerifyResponse response = getResponse(verifyRequest);
+
+        sendResponseWithBody(response, httpExchange, 200);
+    }
+
+    private VerifyResponse getResponse(VerifyRequest data) {
+        Boolean verifyResult = hmac.verify(data.msg(), data.signature());
+        return new VerifyResponse(verifyResult);
     }
 }

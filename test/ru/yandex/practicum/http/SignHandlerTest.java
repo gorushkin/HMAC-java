@@ -5,27 +5,30 @@ import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import ru.yandex.practicum.http.exception.InvalidBodyLengthException;
+import ru.yandex.practicum.http.exception.InvalidMessageLengthException;
 import ru.yandex.practicum.http.exception.InvalidContentTypeException;
-import ru.yandex.practicum.http.exception.InvalidJSONException;
-import ru.yandex.practicum.http.exception.InvalidObjectException;
+import ru.yandex.practicum.http.exception.InvalidPayloadException;
+import ru.yandex.practicum.http.exception.InvalidMessageException;
 import ru.yandex.practicum.model.SignRequest;
 import ru.yandex.practicum.model.SignResponse;
-import ru.yandex.practicum.service.HmacServiceInterface;
+import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 
 import static org.mockito.Mockito.*;
 
 public class SignHandlerTest {
-    HmacServiceInterface mockHMac = mock(HmacServiceInterface.class);
+    HmacService mockHMac = mock(HmacService.class);
+    PayloadValidator validator = mock(PayloadValidator.class);
 
     private SignHandler getHandler() {
-        return new SignHandler(15, mockHMac);
+        return new SignHandler(mockHMac, validator);
     }
 
     private ByteArrayInputStream getPayload(Object payload) {
@@ -35,6 +38,27 @@ public class SignHandlerTest {
         );
     }
 
+    private void prepareTestData(Object request, HttpExchange exchange) {
+        var payload = getPayload(request);
+
+        Headers headers = new Headers();
+        headers.set("Content-Type", "application/json");
+
+        when(exchange.getRequestHeaders()).thenReturn(headers);
+
+        Headers responseHeaders = new Headers();
+
+        when(exchange.getResponseHeaders())
+                .thenReturn(responseHeaders);
+
+        when(exchange.getRequestBody()).thenReturn(payload);
+
+        ByteArrayOutputStream responseBody = new ByteArrayOutputStream();
+
+        when(exchange.getResponseBody())
+                .thenReturn(responseBody);
+    }
+
     @Test
     void should_not_be_null() {
         SignHandler signHandler = getHandler();
@@ -42,7 +66,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_return_signature() throws IOException {
+    void should_return_signature() throws IOException, NoSuchAlgorithmException, InvalidKeyException {
         String msg = "hello";
         String expectedSignature = "test-signature";
 
@@ -88,6 +112,8 @@ public class SignHandlerTest {
         Assertions.assertEquals(expectedSignature, actual.signature());
 
         verify(mockHMac).sign(msg);
+        verify(validator).validate(new SignRequest(msg));
+        verify(mockHMac).sign(msg);
     }
 
     @Test
@@ -104,7 +130,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_json_exception() {
+    void should_throw_invalid_json_exception_when_payload_is_not_valid_json() {
         var payload = getPayload("hello");
 
         HttpExchange exchange = mock(HttpExchange.class);
@@ -122,52 +148,59 @@ public class SignHandlerTest {
         when(exchange.getResponseBody())
                 .thenReturn(responseBody);
 
-        Assertions.assertThrows(InvalidJSONException.class, () -> signHandler.handle(exchange));
-    }
-
-    private void makeThrowableTest(ByteArrayInputStream payload, Class<? extends Throwable> clazz) {
-        HttpExchange exchange = mock(HttpExchange.class);
-        SignHandler signHandler = getHandler();
-
-        Headers headers = new Headers();
-
-        headers.set("Content-Type", "application/json");
-
-        when(exchange.getRequestHeaders()).thenReturn(headers);
-
-        when(exchange.getRequestBody()).thenReturn(payload);
-
-        ByteArrayOutputStream responseBody = new ByteArrayOutputStream();
-
-        when(exchange.getResponseBody())
-                .thenReturn(responseBody);
-
-        Assertions.assertThrows(clazz, () -> signHandler.handle(exchange));
+        Assertions.assertThrows(InvalidPayloadException.class, () -> signHandler.handle(exchange));
     }
 
     @Test
-    void should_throw_invalid_msg_exception() {
-        record WrongMessage1(String message) {
-        }
-        record WrongMessage2(int message) {
-        }
+    void should_throw_invalid_msg_exception() throws IOException {
+        SignRequest request = new SignRequest("hello");
+        HttpExchange exchange = mock(HttpExchange.class);
 
-        var payload1 = getPayload(new WrongMessage1("hello"));
-        var payload2 = getPayload(new SignRequest(""));
-        var payload3 = getPayload(new WrongMessage2(15));
-        var payload4 = getPayload(new SignRequest(null));
+        prepareTestData(request, exchange);
 
-        List<ByteArrayInputStream> payloads = List.of(payload1,  payload2, payload3, payload4);
+        SignHandler signHandler = getHandler();
 
-        for (ByteArrayInputStream payload : payloads) {
-            makeThrowableTest(payload, InvalidObjectException.class);
-        }
+        doThrow(InvalidMessageException.class)
+                .when(validator)
+                .validate(request);
+
+        Assertions.assertThrows(
+                InvalidMessageException.class,
+                () -> signHandler.handle(exchange)
+        );
     }
 
     @Test
     void should_throw_invalid_body_length_exception() {
-        var payload = getPayload(new SignRequest("hello".repeat(500)));
+        SignRequest request = new SignRequest("hello");
+        HttpExchange exchange = mock(HttpExchange.class);
 
-        makeThrowableTest(payload, InvalidBodyLengthException.class);
+        prepareTestData(request, exchange);
+
+        SignHandler signHandler = getHandler();
+
+        doThrow(InvalidMessageLengthException.class)
+                .when(validator)
+                .validate(request);
+
+        Assertions.assertThrows(
+                InvalidMessageLengthException.class,
+                () -> signHandler.handle(exchange)
+        );
+    }
+
+    @Test
+    void should_throw_invalid_json_exception_when_payload_is_null() {
+        SignRequest request = null;
+        HttpExchange exchange = mock(HttpExchange.class);
+
+        prepareTestData(request, exchange);
+
+        SignHandler signHandler = getHandler();
+
+        Assertions.assertThrows(
+                InvalidPayloadException.class,
+                () -> signHandler.handle(exchange)
+        );
     }
 }
