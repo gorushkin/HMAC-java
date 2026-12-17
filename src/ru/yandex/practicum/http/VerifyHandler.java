@@ -2,13 +2,18 @@ package ru.yandex.practicum.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.http.exception.HttpException;
 import ru.yandex.practicum.model.VerifyRequest;
 import ru.yandex.practicum.model.VerifyResponse;
 import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 class VerifyHandler extends BaseHttpHandler {
+    private static final Logger log = Logger.getLogger(VerifyHandler.class.getName());
     final PayloadValidator validator;
     HmacService hmac;
 
@@ -18,17 +23,32 @@ class VerifyHandler extends BaseHttpHandler {
         this.validator = validator;
     }
 
+    private String getLogMessage(String text) {
+        return "POST /verify " + text;
+    }
+
     @Override
     public void handle(HttpExchange httpExchange) throws IOException {
-        validateContentType(httpExchange);
+        log.info(getLogMessage("request received"));
+        try {
+            validateContentType(httpExchange);
 
-        VerifyRequest verifyRequest = parseRequestBody(httpExchange, VerifyRequest.class);
-        validator.validate(verifyRequest);
+            VerifyRequest verifyRequest = parseRequestBody(httpExchange, VerifyRequest.class);
+            if (verifyRequest.msg() != null) {
+                log.info(getLogMessage("messageSizeBytes=" + verifyRequest.msg().getBytes(StandardCharsets.UTF_8).length));
+            }
+            validator.validate(verifyRequest);
 
+            VerifyResponse response = getResponse(verifyRequest);
 
-        VerifyResponse response = getResponse(verifyRequest);
-
-        sendResponseWithBody(response, httpExchange, 200);
+            sendResponseWithBody(response, httpExchange, 200);
+        } catch (HttpException e) {
+            log.log(Level.INFO, getLogMessage("rejected: " + e.getErrorCode()));
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            log.log(Level.SEVERE, getLogMessage("failed: " + e.getClass().getSimpleName()));
+            throw e;
+        }
     }
 
     private VerifyResponse getResponse(VerifyRequest data) {

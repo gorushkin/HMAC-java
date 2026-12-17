@@ -7,14 +7,29 @@ import ru.yandex.practicum.config.ConfigReader;
 import ru.yandex.practicum.http.AppServer;
 import ru.yandex.practicum.validator.PayloadValidator;
 
-public class ServerHMAC {
-    public static void main(String[] args) {
-        Config config = ConfigReader.readConfig("config.json");
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-        PayloadValidator validator = new PayloadValidator(config.maxMsgSizeBytes());
-        HmacService hmacService = new HmacService(config.secret(), HmacAlgorithm.valueOf(config.hmacAlg()));
+public class ServerHMAC {
+    private static final Logger log = Logger.getLogger(ServerHMAC.class.getName());
+
+    public static void main(String[] args) {
+        log.info("Application starting");
+
+        String startupStage = "configuration";
 
         try {
+            Config config = ConfigReader.readConfig("config.json");
+            PayloadValidator validator = new PayloadValidator(config.maxMsgSizeBytes());
+            HmacAlgorithm algorithm = HmacAlgorithm.valueOf(config.hmacAlg());
+
+            log.log(Level.INFO, "HMAC algorithm={0}, maxMsgSizeBytes={1}",
+                    new Object[]{algorithm, config.maxMsgSizeBytes()});
+
+            startupStage = "HMAC initialization";
+            HmacService hmacService = new HmacService(config.secret(), algorithm);
+
+            startupStage = "HTTP server initialization";
             var server = AppServer.getServer(
                     validator,
                     hmacService,
@@ -22,7 +37,7 @@ public class ServerHMAC {
             );
             server.start();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.severe("Application failed during " + startupStage + ": " + e.getClass().getSimpleName());
         }
     }
 }
