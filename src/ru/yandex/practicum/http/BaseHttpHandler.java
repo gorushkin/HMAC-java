@@ -14,14 +14,13 @@ import java.nio.charset.StandardCharsets;
 
 abstract class BaseHttpHandler implements HttpHandler {
     void validateContentType(HttpExchange httpExchange) {
-
         if (httpExchange.getRequestHeaders() == null || httpExchange.getRequestHeaders().isEmpty()) {
             throw new InvalidContentTypeException();
         }
 
         String contentType = httpExchange.getRequestHeaders().getFirst("Content-Type");
 
-        if (!contentType.equals("application/json")) {
+        if (contentType == null || !contentType.equals("application/json")) {
             throw new InvalidContentTypeException();
         }
     }

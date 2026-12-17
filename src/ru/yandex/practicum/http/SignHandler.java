@@ -29,7 +29,6 @@ class SignHandler extends BaseHttpHandler {
 
         SignResponse response = getResponse(signRequest);
         sendResponseWithBody(response, httpExchange, 200);
-
     }
 
     private SignResponse getResponse(SignRequest message) {

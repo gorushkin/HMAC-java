@@ -1,4 +1,6 @@
 package ru.yandex.practicum.model;
 
-public record ErrorResponse(String error) {
+import ru.yandex.practicum.http.exception.ErrorCode;
+
+public record ErrorResponse(ErrorCode errorCode) {
 }

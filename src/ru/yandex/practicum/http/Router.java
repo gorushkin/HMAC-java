@@ -3,8 +3,11 @@ package ru.yandex.practicum.http;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
+import ru.yandex.practicum.http.exception.ErrorCode;
+import ru.yandex.practicum.http.exception.HttpException;
 import ru.yandex.practicum.http.exception.NotFoundRouteException;
 import ru.yandex.practicum.http.exception.WrongMethodException;
+import ru.yandex.practicum.model.ErrorResponse;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -12,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-public class Router implements HttpHandler {
+public class Router extends BaseHttpHandler {
     HttpServer httpServer;
     List<Route> routes = new ArrayList<>();
 
@@ -37,25 +40,22 @@ public class Router implements HttpHandler {
             var path = httpExchange.getRequestURI().getPath();
             var method = httpExchange.getRequestMethod();
 
-            var routesByPath = this.routes.stream()
-                    .filter(r -> r.path().matcher(path).matches())
-                    .toList();
+            var routesByPath = this.routes.stream().filter(r -> r.path().matcher(path).matches()).toList();
 
 
             if (routesByPath.isEmpty()) {
                 throw new NotFoundRouteException(path);
             }
 
-            var route = routesByPath.stream()
-                    .filter(r -> r.method().equals(method))
-                    .findFirst()
-                    .orElseThrow(WrongMethodException::new);
+            var route = routesByPath.stream().filter(r -> r.method().equals(method)).findFirst().orElseThrow(WrongMethodException::new);
 
             route.handler().handle(httpExchange);
-        } catch (NotFoundRouteException | WrongMethodException e) {
-            httpExchange.sendResponseHeaders(404, -1);
-        } catch (IOException e) {
-            httpExchange.sendResponseHeaders(500, -1);
+        } catch (HttpException e) {
+            ErrorResponse errorResponse = new ErrorResponse(e.getErrorCode());
+            sendResponseWithBody(errorResponse, httpExchange, e.getResponseCode());
+        } catch (IOException | RuntimeException e) {
+            ErrorResponse errorResponse = new ErrorResponse(ErrorCode.internal);
+            sendResponseWithBody(errorResponse, httpExchange, 500);
         }
     }
 
