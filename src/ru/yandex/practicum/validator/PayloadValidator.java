@@ -18,6 +18,10 @@ public class PayloadValidator {
         this.maxMsgSizeBytes = maxMsgSizeBytes;
     }
 
+    public int maxBodySizeBytes() {
+        return (int) Math.min((long) Integer.MAX_VALUE - 1, 6L * maxMsgSizeBytes + 256);
+    }
+
     private void maxSizeValidator(String msg) {
         int sizeBytes = msg.getBytes(StandardCharsets.UTF_8).length;
 

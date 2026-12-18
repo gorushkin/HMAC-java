@@ -27,6 +27,7 @@ public class VerifyHandlerTest {
     PayloadValidator validator = mock(PayloadValidator.class);
 
     private VerifyHandler getHandler() {
+        when(validator.maxBodySizeBytes()).thenReturn(1024);
         return new VerifyHandler(mockHMac, validator);
     }
 

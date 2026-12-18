@@ -6,10 +6,12 @@ import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import ru.yandex.practicum.http.exception.InvalidContentTypeException;
+import ru.yandex.practicum.http.exception.InvalidMessageLengthException;
 import ru.yandex.practicum.http.exception.InvalidPayloadException;
 import ru.yandex.practicum.http.exception.HttpException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -41,9 +43,19 @@ abstract class BaseHttpHandler implements HttpHandler {
         }
     }
 
-    protected JsonObject parseRequestBody(HttpExchange httpExchange) {
+    private byte[] readBody(HttpExchange exchange, int maxBodyBytes) throws IOException {
+        try (InputStream input = exchange.getRequestBody()) {
+            byte[] body = input.readNBytes(maxBodyBytes + 1);
+            if (body.length > maxBodyBytes) {
+                throw new InvalidMessageLengthException();
+            }
+            return body;
+        }
+    }
+
+    protected JsonObject parseRequestBody(HttpExchange httpExchange, int maxBodyBytes) {
         try {
-            String body = new String(httpExchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String body = new String(readBody(httpExchange, maxBodyBytes), StandardCharsets.UTF_8);
             JsonObject result = new Gson().fromJson(body, JsonObject.class);
 
             if (result == null) {

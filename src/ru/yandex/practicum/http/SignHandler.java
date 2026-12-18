@@ -54,7 +54,7 @@ class SignHandler extends BaseHttpHandler {
     }
 
     private SignRequest parseSignRequest(HttpExchange httpExchange) {
-        var body = parseRequestBody(httpExchange);
+        var body = parseRequestBody(httpExchange, validator.maxBodySizeBytes());
         return new SignRequest(requireString(body, "msg", new InvalidMessageException()));
     }
 

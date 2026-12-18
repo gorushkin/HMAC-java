@@ -96,4 +96,19 @@ class ServerHttpTest {
         assertEquals(413, post("/verify", "application/json",
                 "{\"msg\":\"hi\",\"signature\":\"" + "x".repeat(65) + "\"}").statusCode());
     }
+
+    @Test
+    void limitsWholeRequestBody() throws Exception {
+        String extraField = "{\"msg\":\"hi\",\"extra\":\"" + "x".repeat(700) + "\"}";
+        var signResponse = post("/sign", "application/json", extraField);
+        assertEquals(413, signResponse.statusCode());
+        assertEquals("invalid_body_length", json(signResponse).get("error").getAsString());
+
+        String verifyBody = "{\"msg\":\"hi\",\"signature\":\"" + "x".repeat(43) +
+                "\",\"extra\":\"" + "x".repeat(700) + "\"}";
+        assertEquals(413, post("/verify", "application/json", verifyBody).statusCode());
+
+        String escapedMessage = "{\"msg\":\"" + "\\u0061".repeat(64) + "\"}";
+        assertEquals(200, post("/sign", "application/json", escapedMessage).statusCode());
+    }
 }

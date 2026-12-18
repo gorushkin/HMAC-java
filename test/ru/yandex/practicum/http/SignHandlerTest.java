@@ -28,6 +28,7 @@ public class SignHandlerTest {
     PayloadValidator validator = mock(PayloadValidator.class);
 
     private SignHandler getHandler() {
+        when(validator.maxBodySizeBytes()).thenReturn(1024);
         return new SignHandler(mockHMac, validator);
     }
 

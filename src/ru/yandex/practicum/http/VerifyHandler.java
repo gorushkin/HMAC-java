@@ -53,7 +53,7 @@ class VerifyHandler extends BaseHttpHandler {
     }
 
     private VerifyRequest parseVerifyRequest(HttpExchange httpExchange) {
-        var body = parseRequestBody(httpExchange);
+        var body = parseRequestBody(httpExchange, validator.maxBodySizeBytes());
         String msg = requireString(body, "msg", new InvalidMessageException());
         String signature = requireString(body, "signature", new InvalidSignatureException());
         return new VerifyRequest(msg, signature);
