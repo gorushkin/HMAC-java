@@ -6,6 +6,7 @@ import ru.yandex.practicum.config.Config;
 import ru.yandex.practicum.config.ConfigReader;
 import ru.yandex.practicum.config.ConfigReadException;
 import ru.yandex.practicum.http.AppServer;
+import ru.yandex.practicum.logger.LoggerConfig;
 import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.util.logging.Level;
@@ -15,6 +16,8 @@ public class ServerHMAC {
     private static final Logger log = Logger.getLogger(ServerHMAC.class.getName());
 
     public static void main(String[] args) {
+        LoggerConfig.setup();
+
         log.info("Application starting");
 
         String startupStage = "configuration";
