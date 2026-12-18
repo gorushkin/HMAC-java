@@ -4,6 +4,7 @@ import ru.yandex.practicum.codec.HmacAlgorithm;
 import ru.yandex.practicum.codec.HmacService;
 import ru.yandex.practicum.config.Config;
 import ru.yandex.practicum.config.ConfigReader;
+import ru.yandex.practicum.config.ConfigReadException;
 import ru.yandex.practicum.http.AppServer;
 import ru.yandex.practicum.validator.PayloadValidator;
 
@@ -36,8 +37,12 @@ public class ServerHMAC {
                     config.listenPort()
             );
             server.start();
+        } catch (ConfigReadException e) {
+            log.severe(e.getMessage());
+            System.exit(1);
         } catch (Exception e) {
             log.severe("Application failed during " + startupStage + ": " + e.getClass().getSimpleName());
+            System.exit(1);
         }
     }
 }

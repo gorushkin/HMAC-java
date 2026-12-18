@@ -3,6 +3,8 @@ package ru.yandex.practicum.http;
 import com.sun.net.httpserver.HttpExchange;
 import ru.yandex.practicum.codec.HmacService;
 import ru.yandex.practicum.http.exception.HttpException;
+import ru.yandex.practicum.http.exception.InvalidMessageException;
+import ru.yandex.practicum.http.exception.InvalidSignatureException;
 import ru.yandex.practicum.model.VerifyRequest;
 import ru.yandex.practicum.model.VerifyResponse;
 import ru.yandex.practicum.validator.PayloadValidator;
@@ -33,15 +35,14 @@ class VerifyHandler extends BaseHttpHandler {
         try {
             validateContentType(httpExchange);
 
-            VerifyRequest verifyRequest = parseRequestBody(httpExchange, VerifyRequest.class);
-            if (verifyRequest.msg() != null) {
-                log.info(getLogMessage("messageSizeBytes=" + verifyRequest.msg().getBytes(StandardCharsets.UTF_8).length));
-            }
+            VerifyRequest verifyRequest = parseVerifyRequest(httpExchange);
+            log.info(getLogMessage("messageSizeBytes=" + verifyRequest.msg().getBytes(StandardCharsets.UTF_8).length));
             validator.validate(verifyRequest);
 
             VerifyResponse response = getResponse(verifyRequest);
 
             sendResponseWithBody(response, httpExchange, 200);
+            log.info(getLogMessage("completed ok=" + response.ok()));
         } catch (HttpException e) {
             log.log(Level.INFO, getLogMessage("rejected: " + e.getErrorCode()));
             throw e;
@@ -49,6 +50,13 @@ class VerifyHandler extends BaseHttpHandler {
             log.log(Level.SEVERE, getLogMessage("failed: " + e.getClass().getSimpleName()));
             throw e;
         }
+    }
+
+    private VerifyRequest parseVerifyRequest(HttpExchange httpExchange) {
+        var body = parseRequestBody(httpExchange);
+        String msg = requireString(body, "msg", new InvalidMessageException());
+        String signature = requireString(body, "signature", new InvalidSignatureException());
+        return new VerifyRequest(msg, signature);
     }
 
     private VerifyResponse getResponse(VerifyRequest data) {

@@ -1,14 +1,15 @@
 package ru.yandex.practicum.http;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import ru.yandex.practicum.http.exception.InvalidContentTypeException;
 import ru.yandex.practicum.http.exception.InvalidPayloadException;
+import ru.yandex.practicum.http.exception.HttpException;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -20,14 +21,13 @@ abstract class BaseHttpHandler implements HttpHandler {
 
         String contentType = httpExchange.getRequestHeaders().getFirst("Content-Type");
 
-        if (contentType == null || !contentType.equals("application/json")) {
+        if (contentType == null || !contentType.matches("(?i)application/json(?:\\s*;\\s*charset\\s*=\\s*utf-8)?")) {
             throw new InvalidContentTypeException();
         }
     }
 
     public void sendResponseWithBody(Object data, HttpExchange exchange, int rCode) throws IOException {
-        Gson gson = new Gson();
-        String json = gson.toJson(data);
+        String json = new Gson().toJson(data);
         byte[] response = json.getBytes(StandardCharsets.UTF_8);
 
         Headers headers = exchange.getResponseHeaders();
@@ -41,23 +41,30 @@ abstract class BaseHttpHandler implements HttpHandler {
         }
     }
 
-    protected <T> T parseRequestBody(HttpExchange httpExchange, Class<T> clazz) {
+    protected JsonObject parseRequestBody(HttpExchange httpExchange) {
         try {
-            InputStream inputStream = httpExchange.getRequestBody();
-            String messageSerialized = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-
-            Gson gson = new Gson();
-            T result = gson.fromJson(messageSerialized, clazz);
+            String body = new String(httpExchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            JsonObject result = new Gson().fromJson(body, JsonObject.class);
 
             if (result == null) {
                 throw new InvalidPayloadException();
             }
-
             return result;
+        } catch (HttpException e) {
+            throw e;
         } catch (RuntimeException e) {
             throw new InvalidPayloadException();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
+
+    protected String requireString(JsonObject body, String field, HttpException error) {
+        var value = body.get(field);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+            throw error;
+        }
+        return value.getAsString();
+    }
+
 }

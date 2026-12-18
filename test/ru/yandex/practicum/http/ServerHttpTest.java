@@ -1,0 +1,99 @@
+package ru.yandex.practicum.http;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import ru.yandex.practicum.codec.HmacAlgorithm;
+import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.validator.PayloadValidator;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ServerHttpTest {
+    private Router server;
+    private final HttpClient client = HttpClient.newHttpClient();
+
+    @BeforeEach
+    void start() throws IOException {
+        server = AppServer.getServer(new PayloadValidator(64),
+                new HmacService("bXktc2VjcmV0LWtleQ==", HmacAlgorithm.SHA256), 0);
+        server.start();
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop();
+    }
+
+    private HttpResponse<String> post(String path, String contentType, String body) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + server.httpServer.getAddress().getPort() + path))
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        if (contentType != null) {
+            request.header("Content-Type", contentType);
+        }
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private JsonObject json(HttpResponse<String> response) {
+        return JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
+    @Test
+    void signsAndVerifies() throws Exception {
+        var signed = post("/sign", "application/json", "{\"msg\":\"hello\"}");
+
+        assertEquals(200, signed.statusCode());
+
+        String signature = json(signed).get("signature").getAsString();
+
+        assertEquals(43, signature.length());
+
+        assertEquals(signature, json(post("/sign", "application/json", "{\"msg\":\"hello\"}"))
+                .get("signature").getAsString());
+
+        assertTrue(json(post("/verify", "application/json",
+                "{\"msg\":\"hello\",\"signature\":\"" + signature + "\"}"))
+                .get("ok").getAsBoolean());
+
+        assertFalse(json(post("/verify", "application/json",
+                "{\"msg\":\"hello!\",\"signature\":\"" + signature + "\"}"))
+                .get("ok").getAsBoolean());
+    }
+
+    @Test
+    void rejectsWrongContentTypeAndBadFields() throws Exception {
+        var contentType = post("/sign", null, "{\"msg\":\"hello\"}");
+
+        assertEquals(415, contentType.statusCode());
+        assertEquals("invalid_content_type", json(contentType).get("error").getAsString());
+        assertEquals(200, post("/sign", "application/json; charset=UTF-8", "{\"msg\":\"hello\"}").statusCode());
+
+        var numericMessage = post("/sign", "application/json", "{\"msg\":123}");
+
+        assertEquals(400, numericMessage.statusCode());
+        assertEquals("invalid_msg", json(numericMessage).get("error").getAsString());
+        assertEquals(400, post("/sign", "application/json", "{bad json").statusCode());
+        assertEquals(400, post("/verify", "application/json", "{\"msg\":\"hello\",\"signature\":123}").statusCode());
+        assertEquals(400, post("/verify", "application/json",
+                "{\"msg\":\"hello\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\"}").statusCode());
+    }
+
+    @Test
+    void limitsMessageAndSignature() throws Exception {
+        assertEquals(200, post("/sign", "application/json", "{\"msg\":\"" + "x".repeat(64) + "\"}").statusCode());
+        assertEquals(413, post("/sign", "application/json", "{\"msg\":\"" + "x".repeat(65) + "\"}").statusCode());
+        assertEquals(200, post("/sign", "application/json", "{\"msg\":\"" + "я".repeat(32) + "\"}").statusCode());
+        assertEquals(413, post("/sign", "application/json", "{\"msg\":\"" + "я".repeat(33) + "\"}").statusCode());
+        assertEquals(413, post("/verify", "application/json",
+                "{\"msg\":\"hi\",\"signature\":\"" + "x".repeat(65) + "\"}").statusCode());
+    }
+}

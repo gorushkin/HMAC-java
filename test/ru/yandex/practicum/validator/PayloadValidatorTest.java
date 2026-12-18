@@ -45,7 +45,7 @@ public class PayloadValidatorTest {
 
     @Test
     void should_not_throw_exception_if_verify_request_is_valid() {
-        PayloadValidator validator = new PayloadValidator(15);
+        PayloadValidator validator = new PayloadValidator(100);
 
         String signature1 = "7jznq1GP0zdChWOOJ35Aj7mPYv2EqryEFcpVbFDeN_4";
         String signature2 = "-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -62,7 +62,7 @@ public class PayloadValidatorTest {
 
     @Test
     void should_throw_exception_if_verify_signature_is_empty() {
-        PayloadValidator validator = new PayloadValidator(15);
+        PayloadValidator validator = new PayloadValidator(100);
 
         String signature1 = null;
         String signature2 = "";
@@ -78,7 +78,7 @@ public class PayloadValidatorTest {
 
     @Test
     void should_throw_exception_if_verify_signature_is_invalid() {
-        PayloadValidator validator = new PayloadValidator(15);
+        PayloadValidator validator = new PayloadValidator(100);
 
         String signature1 = "+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
         String signature2 = "/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -98,7 +98,7 @@ public class PayloadValidatorTest {
 
     @Test
     void should_throw_exception_if_verify_signature_with_padding() {
-        PayloadValidator validator = new PayloadValidator(15);
+        PayloadValidator validator = new PayloadValidator(100);
 
         String signature1 = "+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         String signature2 = "/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";

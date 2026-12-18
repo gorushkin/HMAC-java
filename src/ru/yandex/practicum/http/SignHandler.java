@@ -3,6 +3,7 @@ package ru.yandex.practicum.http;
 import com.sun.net.httpserver.HttpExchange;
 import ru.yandex.practicum.codec.HmacService;
 import ru.yandex.practicum.http.exception.HttpException;
+import ru.yandex.practicum.http.exception.InvalidMessageException;
 import ru.yandex.practicum.model.SignRequest;
 import ru.yandex.practicum.model.SignResponse;
 import ru.yandex.practicum.validator.PayloadValidator;
@@ -33,15 +34,16 @@ class SignHandler extends BaseHttpHandler {
         try {
             validateContentType(httpExchange);
 
-            SignRequest signRequest = parseRequestBody(httpExchange, SignRequest.class);
-            if (signRequest.msg() != null) {
-                log.info(getLogMessage("messageSizeBytes=" + signRequest.msg().getBytes(StandardCharsets.UTF_8).length));
-            }
+            SignRequest signRequest = parseSignRequest(httpExchange);
+
+            log.info(getLogMessage("messageSizeBytes=" + signRequest.msg().getBytes(StandardCharsets.UTF_8).length));
 
             validator.validate(signRequest);
 
             SignResponse response = getResponse(signRequest);
             sendResponseWithBody(response, httpExchange, 200);
+
+            log.info(getLogMessage("signed successfully"));
         } catch (HttpException e) {
             log.log(Level.INFO, getLogMessage("rejected: " + e.getErrorCode()));
             throw e;
@@ -49,6 +51,11 @@ class SignHandler extends BaseHttpHandler {
             log.log(Level.SEVERE, getLogMessage("failed: " + e.getClass().getSimpleName()));
             throw e;
         }
+    }
+
+    private SignRequest parseSignRequest(HttpExchange httpExchange) {
+        var body = parseRequestBody(httpExchange);
+        return new SignRequest(requireString(body, "msg", new InvalidMessageException()));
     }
 
     private SignResponse getResponse(SignRequest message) {

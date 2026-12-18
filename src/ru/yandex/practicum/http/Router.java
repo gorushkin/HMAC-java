@@ -83,7 +83,6 @@ public class Router extends BaseHttpHandler {
     }
 
     Router addPost(String path, HttpHandler handler) {
-        addRoute("POST", path, handler);
         return addRoute("POST", path, handler);
     }
 }

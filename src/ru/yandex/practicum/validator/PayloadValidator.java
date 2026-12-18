@@ -33,6 +33,10 @@ public class PayloadValidator {
     }
 
     private void validateSignature(String signature) {
+        if (signature != null && signature.getBytes(StandardCharsets.UTF_8).length > maxMsgSizeBytes) {
+            throw new InvalidMessageLengthException();
+        }
+
         if (signature == null ||
                 signature.isEmpty() ||
                 !SIGNATURE_PATTERN.matcher(signature).matches()) {
@@ -47,9 +51,12 @@ public class PayloadValidator {
                 throw new InvalidSignatureException();
             }
 
-            Base64.getUrlEncoder()
+            String canonical = Base64.getUrlEncoder()
                     .withoutPadding()
                     .encodeToString(decoded);
+            if (!canonical.equals(signature)) {
+                throw new InvalidSignatureException();
+            }
         } catch (IllegalArgumentException e) {
             throw new InvalidSignatureException();
         }
