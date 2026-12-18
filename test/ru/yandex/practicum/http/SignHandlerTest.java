@@ -11,7 +11,7 @@ import ru.yandex.practicum.http.exception.InvalidPayloadException;
 import ru.yandex.practicum.http.exception.InvalidMessageException;
 import ru.yandex.practicum.model.SignRequest;
 import ru.yandex.practicum.model.SignResponse;
-import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.service.HmacService;
 import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.ByteArrayInputStream;

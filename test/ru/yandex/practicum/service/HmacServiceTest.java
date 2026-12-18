@@ -1,4 +1,4 @@
-package ru.yandex.practicum.codec;
+package ru.yandex.practicum.service;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,8 @@ public class HmacServiceTest {
 
     @Test
     void should_not_verify_sign() throws NoSuchAlgorithmException, InvalidKeyException {
-        boolean verify = service.verify(message, "invalid_signature");
+        String changedSignature = sign.substring(0, 42) + "8";
+        boolean verify = service.verify(message, changedSignature);
 
         Assertions.assertFalse(verify);
     }

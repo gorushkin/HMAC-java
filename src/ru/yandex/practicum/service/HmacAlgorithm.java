@@ -1,4 +1,4 @@
-package ru.yandex.practicum.codec;
+package ru.yandex.practicum.service;
 
 public enum HmacAlgorithm {
     SHA256("HmacSHA256");

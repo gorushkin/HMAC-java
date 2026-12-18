@@ -1,6 +1,6 @@
 package ru.yandex.practicum.http;
 
-import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.service.HmacService;
 import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.IOException;

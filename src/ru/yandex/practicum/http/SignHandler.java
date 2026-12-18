@@ -1,7 +1,7 @@
 package ru.yandex.practicum.http;
 
 import com.sun.net.httpserver.HttpExchange;
-import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.service.HmacService;
 import ru.yandex.practicum.http.exception.HttpException;
 import ru.yandex.practicum.http.exception.InvalidMessageException;
 import ru.yandex.practicum.model.SignRequest;

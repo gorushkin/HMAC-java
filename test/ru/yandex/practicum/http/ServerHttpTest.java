@@ -5,8 +5,8 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ru.yandex.practicum.codec.HmacAlgorithm;
-import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.service.HmacAlgorithm;
+import ru.yandex.practicum.service.HmacService;
 import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.IOException;
@@ -83,8 +83,10 @@ class ServerHttpTest {
         assertEquals("invalid_msg", json(numericMessage).get("error").getAsString());
         assertEquals(400, post("/sign", "application/json", "{bad json").statusCode());
         assertEquals(400, post("/verify", "application/json", "{\"msg\":\"hello\",\"signature\":123}").statusCode());
-        assertEquals(400, post("/verify", "application/json",
-                "{\"msg\":\"hello\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\"}").statusCode());
+        var invalidSignature = post("/verify", "application/json",
+                "{\"msg\":\"hello\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\"}");
+        assertEquals(400, invalidSignature.statusCode());
+        assertEquals("invalid_signature_format", json(invalidSignature).get("error").getAsString());
     }
 
     @Test

@@ -9,7 +9,7 @@ import ru.yandex.practicum.http.exception.*;
 import ru.yandex.practicum.model.SignRequest;
 import ru.yandex.practicum.model.VerifyRequest;
 import ru.yandex.practicum.model.VerifyResponse;
-import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.service.HmacService;
 import ru.yandex.practicum.validator.PayloadValidator;
 
 import java.io.ByteArrayInputStream;
@@ -18,7 +18,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
-import java.util.List;
 
 import static org.mockito.Mockito.*;
 

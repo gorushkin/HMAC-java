@@ -1,7 +1,7 @@
 package ru.yandex.practicum;
 
-import ru.yandex.practicum.codec.HmacAlgorithm;
-import ru.yandex.practicum.codec.HmacService;
+import ru.yandex.practicum.service.HmacAlgorithm;
+import ru.yandex.practicum.service.HmacService;
 import ru.yandex.practicum.config.Config;
 import ru.yandex.practicum.config.ConfigReader;
 import ru.yandex.practicum.config.ConfigReadException;

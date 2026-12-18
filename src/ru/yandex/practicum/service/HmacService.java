@@ -1,4 +1,6 @@
-package ru.yandex.practicum.codec;
+package ru.yandex.practicum.service;
+
+import ru.yandex.practicum.codec.Codec;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -17,20 +19,21 @@ public class HmacService {
         this.algorithm = algorithm;
     }
 
-    public String sign(String msg) {
+    private byte[] calculateHmac(String msg) {
         try {
             Mac mac = Mac.getInstance(this.algorithm.getAlgorithm());
             mac.init(new SecretKeySpec(secret, this.algorithm.getAlgorithm()));
-            byte[] sig = mac.doFinal(msg.getBytes(StandardCharsets.UTF_8));
-
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(sig);
+            return mac.doFinal(msg.getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new HmacException(e.getMessage());
         }
     }
 
-    public Boolean verify(String msg, String signature) {
-        String calculatedSign = sign(msg);
-        return MessageDigest.isEqual(calculatedSign.getBytes(StandardCharsets.UTF_8), signature.getBytes(StandardCharsets.UTF_8));
+    public String sign(String msg) {
+        return Codec.encode(calculateHmac(msg));
+    }
+
+    public boolean verify(String msg, String signature) {
+        return MessageDigest.isEqual(calculateHmac(msg), Codec.decode(signature));
     }
 }
