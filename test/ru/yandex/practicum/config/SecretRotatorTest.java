@@ -30,7 +30,7 @@ public class SecretRotatorTest {
     }
 
     @Test
-    void shouldRotateSecret() throws Exception {
+    void rotatesSecret() throws Exception {
         String initSecret = "bXktc2VjcmV0LWtleQ==";
         Path path = config(initSecret);
 

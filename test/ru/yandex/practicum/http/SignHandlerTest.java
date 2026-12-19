@@ -61,13 +61,13 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_not_be_null() {
+    void createsHandler() {
         SignHandler signHandler = getHandler();
         Assertions.assertNotNull(signHandler);
     }
 
     @Test
-    void should_return_signature() throws IOException, NoSuchAlgorithmException, InvalidKeyException {
+    void returnsSignature() throws IOException, NoSuchAlgorithmException, InvalidKeyException {
         String msg = "hello";
         String expectedSignature = "test-signature";
 
@@ -118,7 +118,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_throw_wrong_contentType_exception() {
+    void rejectsUnsupportedContentType() {
         var payload = getPayload(new SignRequest("hello"));
 
         HttpExchange exchange = mock(HttpExchange.class);
@@ -131,7 +131,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_json_exception_when_payload_is_not_valid_json() {
+    void rejectsNonObjectJsonPayload() {
         var payload = getPayload("hello");
 
         HttpExchange exchange = mock(HttpExchange.class);
@@ -153,7 +153,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_msg_exception() throws IOException {
+    void propagatesInvalidMessage() throws IOException {
         SignRequest request = new SignRequest("hello");
         HttpExchange exchange = mock(HttpExchange.class);
 
@@ -172,7 +172,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_body_length_exception() {
+    void propagatesMessageLengthError() {
         SignRequest request = new SignRequest("hello");
         HttpExchange exchange = mock(HttpExchange.class);
 
@@ -191,7 +191,7 @@ public class SignHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_json_exception_when_payload_is_null() {
+    void rejectsNullJsonPayload() {
         SignRequest request = null;
         HttpExchange exchange = mock(HttpExchange.class);
 

@@ -9,7 +9,7 @@ import ru.yandex.practicum.model.VerifyRequest;
 
 public class PayloadValidatorTest {
     @Test
-    void should_not_throw_exception_if_sign_request_is_valid() {
+    void acceptsValidSignRequest() {
         PayloadValidator validator = new PayloadValidator(15);
         SignRequest request = new SignRequest("wewew");
 
@@ -17,7 +17,7 @@ public class PayloadValidatorTest {
     }
 
     @Test
-    void should_throw_exception_if_message_is_long() {
+    void rejectsOversizedMessage() {
         PayloadValidator validator = new PayloadValidator(15);
         SignRequest request = new SignRequest("12".repeat(50));
 
@@ -25,7 +25,7 @@ public class PayloadValidatorTest {
     }
 
     @Test
-    void should_throw_invalidObjectException_if_request_empty() {
+    void rejectsEmptyMessage() {
         PayloadValidator validator = new PayloadValidator(1024);
 
         SignRequest request = new SignRequest("");
@@ -34,7 +34,7 @@ public class PayloadValidatorTest {
     }
 
     @Test
-    void should_throw_invalidObjectException_if_message_is_null() {
+    void rejectsNullMessage() {
         PayloadValidator validator = new PayloadValidator(1024);
 
         SignRequest request = new SignRequest(null);
@@ -43,14 +43,14 @@ public class PayloadValidatorTest {
     }
 
     @Test
-    void should_accept_verify_request_within_size_limit() {
+    void acceptsVerifyRequestWithinSizeLimit() {
         PayloadValidator validator = new PayloadValidator(100);
         VerifyRequest request = new VerifyRequest("wewew", "signature");
         Assertions.assertDoesNotThrow(() -> validator.validate(request));
     }
 
     @Test
-    void should_reject_signature_above_size_limit() {
+    void rejectsOversizedSignature() {
         PayloadValidator validator = new PayloadValidator(43);
         VerifyRequest request = new VerifyRequest("wewew", "x".repeat(44));
         Assertions.assertThrows(InvalidMessageLengthException.class, () -> validator.validate(request));

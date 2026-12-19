@@ -2,6 +2,7 @@ package ru.yandex.practicum.service;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import ru.yandex.practicum.codec.Codec;
 
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -12,24 +13,34 @@ public class HmacServiceTest {
     final HmacService service = new HmacService("bXktc2VjcmV0LWtleQ==", HmacAlgorithm.SHA256);
 
     @Test
-    void should_create_sign_with_sha256() throws NoSuchAlgorithmException, InvalidKeyException {
+    void signsWithSha256() throws NoSuchAlgorithmException, InvalidKeyException {
         String sign = service.sign(message);
 
         Assertions.assertEquals(this.sign, sign);
     }
 
     @Test
-    void should_verify_sign() throws NoSuchAlgorithmException, InvalidKeyException {
+    void verifiesValidSignature() throws NoSuchAlgorithmException, InvalidKeyException {
         boolean verify = service.verify(message, sign);
 
         Assertions.assertTrue(verify);
     }
 
     @Test
-    void should_not_verify_sign() throws NoSuchAlgorithmException, InvalidKeyException {
-        String changedSignature = sign.substring(0, 42) + "8";
-        boolean verify = service.verify(message, changedSignature);
+    void rejectsSignatureFromAnotherMessage() throws NoSuchAlgorithmException, InvalidKeyException {
+        String otherSignature = service.sign(message + "!");
+        Assertions.assertFalse(service.verify(message, otherSignature));
+    }
 
-        Assertions.assertFalse(verify);
+    @Test
+    void rejectsSignaturesWithFirstOrLastByteChanged() {
+        byte[] signature = Codec.decode(sign);
+
+        signature[0] ^= 1;
+        Assertions.assertFalse(service.verify(message, Codec.encode(signature)), "first byte changed");
+
+        signature[0] ^= 1;
+        signature[signature.length - 1] ^= 1;
+        Assertions.assertFalse(service.verify(message, Codec.encode(signature)), "last byte changed");
     }
 }

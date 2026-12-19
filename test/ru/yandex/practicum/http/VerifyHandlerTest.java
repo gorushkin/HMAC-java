@@ -38,13 +38,13 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_not_be_null() {
+    void createsHandler() {
         VerifyHandler verifyHandler = getHandler();
         Assertions.assertNotNull(verifyHandler);
     }
 
     @Test
-    void should_verify_signature() throws IOException, NoSuchAlgorithmException, InvalidKeyException {
+    void returnsVerificationResult() throws IOException, NoSuchAlgorithmException, InvalidKeyException {
         String msg = "msg";
         String signature = "signature";
         Boolean expectedVerifyResult = true;
@@ -94,7 +94,7 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_throw_wrong_contentType_exception() {
+    void rejectsUnsupportedContentType() {
         var payload = getPayload(new VerifyRequest("hello", "world"));
 
         HttpExchange exchange = mock(HttpExchange.class);
@@ -107,7 +107,7 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_json_exception_when_payload_is_not_valid_json() {
+    void rejectsNonObjectJsonPayload() {
         var payload = getPayload("hello");
 
         HttpExchange exchange = mock(HttpExchange.class);
@@ -152,7 +152,7 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_msg_exception() throws IOException {
+    void propagatesInvalidMessage() throws IOException {
         VerifyRequest request = new VerifyRequest("msg", "signature");
         HttpExchange exchange = mock(HttpExchange.class);
 
@@ -171,7 +171,7 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_signature_exception() throws IOException {
+    void propagatesInvalidSignature() throws IOException {
         VerifyRequest request = new VerifyRequest("msg", "signature");
         HttpExchange exchange = mock(HttpExchange.class);
 
@@ -190,7 +190,7 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_body_length_exception() {
+    void propagatesMessageLengthError() {
         VerifyRequest request = new VerifyRequest("msg", "signature");
         HttpExchange exchange = mock(HttpExchange.class);
 
@@ -209,7 +209,7 @@ public class VerifyHandlerTest {
     }
 
     @Test
-    void should_throw_invalid_json_exception_when_payload_is_null() {
+    void rejectsNullJsonPayload() {
         SignRequest request = null;
         HttpExchange exchange = mock(HttpExchange.class);
 

@@ -15,6 +15,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -67,6 +68,38 @@ class ServerHttpTest {
         assertFalse(json(post("/verify", "application/json",
                 "{\"msg\":\"hello!\",\"signature\":\"" + signature + "\"}"))
                 .get("ok").getAsBoolean());
+    }
+
+    @Test
+    void rejectsTamperedSignature() throws Exception {
+        String signature = json(post("/sign", "application/json", "{\"msg\":\"hello\"}"))
+                .get("signature").getAsString();
+
+        byte[] changed = Base64.getUrlDecoder().decode(signature);
+
+        changed[0] ^= 1;
+
+        String changedSignature = Base64.getUrlEncoder().withoutPadding().encodeToString(changed);
+
+        var response = post("/verify", "application/json",
+                "{\"msg\":\"hello\",\"signature\":\"" + changedSignature + "\"}");
+
+        assertEquals(200, response.statusCode());
+        assertFalse(json(response).get("ok").getAsBoolean());
+    }
+
+    @Test
+    void rejectsMalformedSignatureAndEmptyMessage() throws Exception {
+        var malformedSignature = post("/verify", "application/json",
+                "{\"msg\":\"hello\",\"signature\":\"@@@\"}");
+
+        assertEquals(400, malformedSignature.statusCode());
+        assertEquals("invalid_signature_format", json(malformedSignature).get("error").getAsString());
+
+        var emptyMessage = post("/sign", "application/json", "{\"msg\":\"\"}");
+
+        assertEquals(400, emptyMessage.statusCode());
+        assertEquals("invalid_msg", json(emptyMessage).get("error").getAsString());
     }
 
     @Test
