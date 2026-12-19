@@ -163,6 +163,7 @@ java -cp 'out/production:lib/*' ru.yandex.practicum.config.SecretRotator
 ## Логирование и безопасность
 
 События запуска сервера, успешные операции и ошибки логируются через `java.util.logging`. Логи записываются в `app.log` в рабочей директории.
+При загрузке конфигурации записываются `hmacAlg`, `listenPort` и `maxMsgSizeBytes`; значение `secret` отображается как `[hidden_secret]`.
 
 ## Ограничения реализации
 

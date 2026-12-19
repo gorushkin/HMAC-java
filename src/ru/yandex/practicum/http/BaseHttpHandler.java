@@ -1,7 +1,9 @@
 package ru.yandex.practicum.http;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import com.google.gson.Strictness;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -16,6 +18,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 abstract class BaseHttpHandler implements HttpHandler {
+    private static final Gson REQUEST_GSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
+
     void validateContentType(HttpExchange httpExchange) {
         if (httpExchange.getRequestHeaders() == null || httpExchange.getRequestHeaders().isEmpty()) {
             throw new InvalidContentTypeException();
@@ -56,7 +60,7 @@ abstract class BaseHttpHandler implements HttpHandler {
     protected JsonObject parseRequestBody(HttpExchange httpExchange, int maxBodyBytes) {
         try {
             String body = new String(readBody(httpExchange, maxBodyBytes), StandardCharsets.UTF_8);
-            JsonObject result = new Gson().fromJson(body, JsonObject.class);
+            JsonObject result = REQUEST_GSON.fromJson(body, JsonObject.class);
 
             if (result == null) {
                 throw new InvalidPayloadException();

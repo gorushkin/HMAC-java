@@ -21,7 +21,10 @@ public class ConfigReader {
 
             validate(config);
 
-            log.info("Configuration loaded from " + filename);
+            log.info("Configuration loaded: hmacAlg=" + config.hmacAlg()
+                    + ", secret=[hidden_secret]"
+                    + ", listenPort=" + config.listenPort()
+                    + ", maxMsgSizeBytes=" + config.maxMsgSizeBytes());
 
             return config;
         } catch (IOException e) {
