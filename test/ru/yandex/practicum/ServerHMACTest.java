@@ -40,9 +40,11 @@ class ServerHMACTest {
             assertTrue(process.waitFor(10, TimeUnit.SECONDS), "Server did not stop after config error");
 
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            String log = Files.readString(directory.resolve("app.log"), StandardCharsets.UTF_8);
 
             assertNotEquals(0, process.exitValue());
-            assertTrue(output.contains("config_error: invalid secret"), output);
+            assertTrue(log.contains("config_error: invalid secret"), log);
+            assertFalse(output.contains("config_error: invalid secret"), output);
         } finally {
             if (process.isAlive()) {
                 process.destroyForcibly();
