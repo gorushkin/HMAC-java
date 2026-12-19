@@ -10,7 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
-public class HmacService {
+public class HmacService implements HmacOperations {
     final byte[] secret;
     final HmacAlgorithm algorithm;
 

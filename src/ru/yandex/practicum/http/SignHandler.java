@@ -1,7 +1,7 @@
 package ru.yandex.practicum.http;
 
 import com.sun.net.httpserver.HttpExchange;
-import ru.yandex.practicum.service.HmacService;
+import ru.yandex.practicum.service.HmacOperations;
 import ru.yandex.practicum.http.exception.HttpException;
 import ru.yandex.practicum.http.exception.InvalidMessageException;
 import ru.yandex.practicum.model.SignRequest;
@@ -15,10 +15,10 @@ import java.util.logging.Logger;
 
 class SignHandler extends BaseHttpHandler {
     private static final Logger log = Logger.getLogger(SignHandler.class.getName());
-    final HmacService hmac;
+    final HmacOperations hmac;
     final PayloadValidator validator;
 
-    SignHandler(HmacService hmac, PayloadValidator validator) {
+    SignHandler(HmacOperations hmac, PayloadValidator validator) {
         super();
         this.hmac = hmac;
         this.validator = validator;

@@ -123,6 +123,30 @@ class ServerHttpTest {
     }
 
     @Test
+    void rejectsLenientJsonSyntax() throws Exception {
+        for (String body : new String[]{"{msg:'hello'}", "{\"msg\":\"hello\",}"}) {
+            var response = post("/sign", "application/json", body);
+            assertEquals(400, response.statusCode());
+            assertEquals("invalid_json", json(response).get("error").getAsString());
+        }
+    }
+
+    @Test
+    void returnsDocumentedRouteAndMethodErrors() throws Exception {
+        var missingRoute = post("/missing", "application/json", "{\"msg\":\"hello\"}");
+        assertEquals(404, missingRoute.statusCode());
+        assertEquals("invalid_route", json(missingRoute).get("error").getAsString());
+
+        HttpRequest get = HttpRequest.newBuilder(
+                URI.create("http://localhost:" + server.httpServer.getAddress().getPort() + "/sign"))
+                .GET().build();
+
+        var wrongMethod = client.send(get, HttpResponse.BodyHandlers.ofString());
+        assertEquals(405, wrongMethod.statusCode());
+        assertEquals("invalid_method", json(wrongMethod).get("error").getAsString());
+    }
+
+    @Test
     void limitsMessageAndSignature() throws Exception {
         assertEquals(200, post("/sign", "application/json", "{\"msg\":\"" + "x".repeat(64) + "\"}").statusCode());
         assertEquals(413, post("/sign", "application/json", "{\"msg\":\"" + "x".repeat(65) + "\"}").statusCode());

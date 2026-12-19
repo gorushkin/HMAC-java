@@ -37,7 +37,13 @@ javac -encoding UTF-8 -cp 'lib/*' -d out/production $(find src -name '*.java')
 
 ## Конфигурация
 
-Сервер читает файл `config.json` из текущей рабочей директории при запуске:
+В репозитории находится образец `example.config.json`. Перед запуском создайте рабочий файл:
+
+```bash
+cp example.config.json config.json
+```
+
+Сервер читает `config.json` из текущей рабочей директории. Формат файла:
 
 ```json
 {
@@ -61,7 +67,7 @@ javac -encoding UTF-8 -cp 'lib/*' -d out/production $(find src -name '*.java')
 openssl rand -base64 32
 ```
 
-Скопируйте результат в `secret` файла `config.json`. Значение секрета должно оставаться конфиденциальным. Для локального файла с секретом ограничьте права доступа:
+Замените значение `secret` в скопированном `config.json` на новый результат команды. Секрет из образца не используйте как рабочий ключ. Для локального файла с секретом ограничьте права доступа:
 
 ```bash
 chmod 600 config.json
@@ -163,6 +169,7 @@ java -cp 'out/production:lib/*' ru.yandex.practicum.config.SecretRotator
 ## Логирование и безопасность
 
 События запуска сервера, успешные операции и ошибки логируются через `java.util.logging`. Логи записываются в `app.log` в рабочей директории.
+При загрузке конфигурации записываются `hmacAlg`, `listenPort` и `maxMsgSizeBytes`; значение `secret` отображается как `[hidden_secret]`.
 
 ## Ограничения реализации
 

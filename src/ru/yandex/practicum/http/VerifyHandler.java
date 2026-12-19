@@ -1,7 +1,7 @@
 package ru.yandex.practicum.http;
 
 import com.sun.net.httpserver.HttpExchange;
-import ru.yandex.practicum.service.HmacService;
+import ru.yandex.practicum.service.HmacOperations;
 import ru.yandex.practicum.http.exception.HttpException;
 import ru.yandex.practicum.http.exception.InvalidMessageException;
 import ru.yandex.practicum.http.exception.InvalidSignatureException;
@@ -17,9 +17,9 @@ import java.util.logging.Logger;
 class VerifyHandler extends BaseHttpHandler {
     private static final Logger log = Logger.getLogger(VerifyHandler.class.getName());
     final PayloadValidator validator;
-    HmacService hmac;
+    HmacOperations hmac;
 
-    VerifyHandler(HmacService hmac, PayloadValidator validator) {
+    VerifyHandler(HmacOperations hmac, PayloadValidator validator) {
         super();
         this.hmac = hmac;
         this.validator = validator;

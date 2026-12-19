@@ -9,7 +9,6 @@ import ru.yandex.practicum.http.AppServer;
 import ru.yandex.practicum.logger.LoggerConfig;
 import ru.yandex.practicum.validator.PayloadValidator;
 
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class ServerHMAC {
@@ -26,9 +25,6 @@ public class ServerHMAC {
             Config config = ConfigReader.readConfig("config.json");
             PayloadValidator validator = new PayloadValidator(config.maxMsgSizeBytes());
             HmacAlgorithm algorithm = HmacAlgorithm.valueOf(config.hmacAlg());
-
-            log.log(Level.INFO, "HMAC algorithm={0}, maxMsgSizeBytes={1}",
-                    new Object[]{algorithm, config.maxMsgSizeBytes()});
 
             startupStage = "HMAC initialization";
             HmacService hmacService = new HmacService(config.secret(), algorithm);
