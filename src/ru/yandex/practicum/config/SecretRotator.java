@@ -3,14 +3,9 @@ package ru.yandex.practicum.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonSyntaxException;
 
-import java.io.BufferedReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.Base64;
 
@@ -25,7 +20,7 @@ public class SecretRotator {
         }
     }
 
-    public static void rotate(String filename)  {
+    public static void rotate(String filename) {
         Config config = readConfig(filename);
 
         String nextSecret = getNextSecret();
@@ -35,10 +30,10 @@ public class SecretRotator {
         updateConfig(nextConfig, filename);
     }
 
-    private static Config readConfig(String filename)  {
-        try (BufferedReader reader = Files.newBufferedReader(Path.of(filename), StandardCharsets.UTF_8)) {
-            return new Gson().fromJson(reader, Config.class);
-        } catch (JsonSyntaxException | IOException e) {
+    private static Config readConfig(String filename) {
+        try {
+            return ConfigReader.readConfig(filename);
+        } catch (ConfigReadException e) {
             throw new RuntimeException("Error reading config file: " + filename, e);
         }
     }
