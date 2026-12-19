@@ -47,7 +47,7 @@ public class SecretRotator {
         byte[] secret = new byte[32];
         new SecureRandom().nextBytes(secret);
 
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        return Base64.getEncoder().encodeToString(secret);
     }
 
     private static void updateConfig(Config nextConfig, String filename) {

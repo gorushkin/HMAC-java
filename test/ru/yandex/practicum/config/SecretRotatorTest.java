@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 
 public class SecretRotatorTest {
     @TempDir
@@ -37,5 +38,10 @@ public class SecretRotatorTest {
 
         String updatedSecret = getConfigSecret(path);
         Assertions.assertNotEquals(initSecret, updatedSecret);
+        byte[] decoded = Base64.getDecoder().decode(updatedSecret);
+
+        Assertions.assertEquals(32, decoded.length);
+        Assertions.assertEquals(Base64.getEncoder().encodeToString(decoded), updatedSecret);
+        Assertions.assertEquals(updatedSecret, ConfigReader.readConfig(path.toString()).secret());
     }
 }
