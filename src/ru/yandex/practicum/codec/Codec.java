@@ -34,6 +34,5 @@ public class Codec {
         } catch (IllegalArgumentException e) {
             throw new InvalidSignatureException();
         }
-
     }
 }
