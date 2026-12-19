@@ -41,6 +41,7 @@ public class Router extends BaseHttpHandler {
 
     public void handle(HttpExchange httpExchange) throws IOException {
         boolean dispatched = false;
+
         try {
             var path = httpExchange.getRequestURI().getPath();
             var method = httpExchange.getRequestMethod();

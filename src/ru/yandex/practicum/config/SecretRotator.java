@@ -54,6 +54,7 @@ public class SecretRotator {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         try (FileWriter writer = new FileWriter(filename, false)) {
             gson.toJson(nextConfig, writer);
+            System.out.println("Updated config file: " + filename);
         } catch (IOException e) {
             throw new RuntimeException("Error updating config file: " + filename, e);
         }
